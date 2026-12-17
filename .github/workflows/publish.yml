@@ -77,9 +77,9 @@ jobs:
         # this step is needed to setup npm auth
         registry-url: https://registry.npmjs.org
     - name: Publish SDKs
-      # Java and Go are published by the publish_java_sdk and publish_go_sdk jobs.
+      # Java and Go are published by the publish_java and publish_go_sdk jobs.
       # Main builds skip both.
-      uses: pulumi/pulumi-package-publisher@v0.2.0
+      uses: pulumi/pulumi-package-publisher@v0.3.0
       with:
         sdk: nodejs,python,dotnet
         version: ${{ steps.version.outputs.version }}
@@ -100,11 +100,10 @@ jobs:
         status: ${{ job.status }}
       env:
         SLACK_WEBHOOK_URL: ${{ steps.esc-secrets.outputs.SLACK_WEBHOOK_URL }}
-  publish_java_sdk:
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    name: publish_java_sdk
+  publish_java:
+    name: publish_java
     if: inputs.skipJavaAndGoSdks == false
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write # For ESC secrets.
@@ -112,7 +111,15 @@ jobs:
     - name: Checkout Repo
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        lfs: true    
+        # Only what mise needs to resolve tool versions. vfox-pulumi reads the go.mod
+        # under its module_path, which a root mise.toml can point at the repo root
+        # (pulumi-command), so check out the root go.mod as well as modulePath's.
+        sparse-checkout: |
+          /*.toml
+          /.config/
+          /go.mod
+        sparse-checkout-cone-mode: false
+        persist-credentials: false    
     - id: esc-auth
       name: Authenticate with Pulumi Cloud
       uses: pulumi/auth-actions@141415910c3beb54e03b48e9057c204c97b956f2
@@ -127,47 +134,42 @@ jobs:
         environment: imports/github-secrets
         export-environment-variables: "false"
         pulumi-access-token: ${{ steps.esc-auth.outputs.pulumi-access-token }}
-    - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-      id: app-auth
-      with:
-        app-id: ${{ steps.esc-secrets.outputs.PULUMI_PROVIDER_AUTOMATION_APP_ID }}
-        private-key: ${{ steps.esc-secrets.outputs.PULUMI_PROVIDER_AUTOMATION_PRIVATE_KEY }}
-        owner: ${{ github.repository_owner }}
     - id: version
       name: Set Provider Version
       uses: pulumi/provider-version-action@c4f719182e607d0d8322f148f168d3372838e681 # v2.0.0
-      with:
-        set-env: PROVIDER_VERSION
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    - name: Setup Tools
-      uses: ./.github/actions/setup-tools
-      with:
-        github_token: ${{ steps.app-auth.outputs.token }}
-    - name: Download java SDK
-      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-      with:
-        name: java-sdk.tar.gz
-        path: ${{ github.workspace}}/sdk/
-    - name: Uncompress java SDK
-      run: tar -zxf ${{github.workspace}}/sdk/java.tar.gz -C
-        ${{github.workspace}}/sdk/java
-    - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-      with:
-        gradle-version: "7.6"
-    - name: Publish Java SDK
-      run: gradle -p ./sdk/java publishToSonatype closeAndReleaseSonatypeStagingRepository
+    - name: Setup mise
+      uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       env:
-        PACKAGE_VERSION: ${{ env.PROVIDER_VERSION }}
-        SIGNING_KEY_ID: ${{ steps.esc-secrets.outputs.JAVA_SIGNING_KEY_ID }}
+        MISE_FETCH_REMOTE_VERSIONS_TIMEOUT: 30s
+        # The postinstall hook runs `mise deps`, which needs experimental features. With
+        # them off the hook fails with a logged warning instead of installing the rest
+        # of the toolchain, so only install_args is installed.
+        MISE_EXPERIMENTAL: "false"
+      with:
+        version: 2026.10.21
+        add_shims_to_path: false
+        github_token: ${{ github.token }}
+        cache: false
+        # Gradle comes from the publisher's gradle-build-action.
+        install_args: java
+    - name: Publish Java SDK
+      uses: pulumi/pulumi-package-publisher@v0.3.0
+      with:
+        sdk: java
+        version: ${{ steps.version.outputs.version }}
+      env:
         SIGNING_KEY: ${{ steps.esc-secrets.outputs.JAVA_SIGNING_KEY }}
+        SIGNING_KEY_ID: ${{ steps.esc-secrets.outputs.JAVA_SIGNING_KEY_ID }}
         SIGNING_PASSWORD: ${{ steps.esc-secrets.outputs.JAVA_SIGNING_PASSWORD }}
         PUBLISH_REPO_PASSWORD: ${{ steps.esc-secrets.outputs.OSSRH_PASSWORD }}
         PUBLISH_REPO_USERNAME: ${{ steps.esc-secrets.outputs.OSSRH_USERNAME }}
   publish_go_sdk:
     runs-on: ubuntu-latest
     name: publish-go-sdk
+    # Not gated on publish_java: a Maven Central failure leaves publish_java red, to be
+    # rerun once fixed, without holding back the Go tag or the docs build.
     needs: publish_sdk
     if: inputs.skipJavaAndGoSdks == false
     permissions:
@@ -184,16 +186,27 @@ jobs:
         set-env: PROVIDER_VERSION
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    - name: Download go SDK
-      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+    - name: Setup mise
+      uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      env:
+        MISE_FETCH_REMOTE_VERSIONS_TIMEOUT: 30s
+        # The postinstall hook runs `mise deps`, which needs experimental features. With
+        # them off the hook fails with a logged warning instead of installing the rest
+        # of the toolchain, so only install_args is installed.
+        MISE_EXPERIMENTAL: "false"
       with:
-        name: go-sdk.tar.gz
-        path: ${{ github.workspace}}/sdk/
-    - name: Uncompress go SDK
-      run: tar -zxf ${{github.workspace}}/sdk/go.tar.gz -C
-        ${{github.workspace}}/sdk/go
-    - name: Publish Go SDK
-      uses: pulumi/publish-go-sdk-action@v1
+        version: 2026.10.21
+        add_shims_to_path: false
+        github_token: ${{ github.token }}
+        cache: false
+        # publish-go-sdk-action runs `go get` on the new tag to warm the module cache.
+        install_args: go
+    # Download and publish steps match base publish.yml's Go SDK steps.
+    - name: Download Go SDK
+      uses: ./.github/actions/download-sdk
+      with:
+        language: go
+    - uses: pulumi/publish-go-sdk-action@v1
       with:
         repository: ${{ github.repository }}
         base-ref: ${{ github.sha }}
@@ -201,4 +214,5 @@ jobs:
         path: sdk/go/pulumi-provider-boilerplate
         version: ${{ steps.version.outputs.version }}
         additive: false
+        # The module dir holds only the Go module, so publish all of it.
         files: "**"
