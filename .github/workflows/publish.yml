@@ -186,6 +186,21 @@ jobs:
         set-env: PROVIDER_VERSION
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Setup mise
+      uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      env:
+        MISE_FETCH_REMOTE_VERSIONS_TIMEOUT: 30s
+        # The postinstall hook runs `mise deps`, which needs experimental features. With
+        # them off the hook fails with a logged warning instead of installing the rest
+        # of the toolchain, so only install_args is installed.
+        MISE_EXPERIMENTAL: "false"
+      with:
+        version: 2026.10.21
+        add_shims_to_path: false
+        github_token: ${{ github.token }}
+        cache: false
+        # publish-go-sdk-action runs `go get` on the new tag to warm the module cache.
+        install_args: go
     # Download and publish steps match base publish.yml's Go SDK steps.
     - name: Download Go SDK
       uses: ./.github/actions/download-sdk
