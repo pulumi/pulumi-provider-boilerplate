@@ -34,7 +34,7 @@ jobs:
         lfs: true    
     - id: esc-auth
       name: Authenticate with Pulumi Cloud
-      uses: pulumi/auth-actions@141415910c3beb54e03b48e9057c204c97b956f2
+      uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb
       with:
         export-environment-variables: "false"
         organization: pulumi
@@ -54,7 +54,7 @@ jobs:
         owner: ${{ github.repository_owner }}
     - id: version
       name: Set Provider Version
-      uses: pulumi/provider-version-action@c4f719182e607d0d8322f148f168d3372838e681 # v2.0.0
+      uses: pulumi/provider-version-action@5bc7d9ac0a3cb1c1459041f01e992984cd08399c # v2.1.0
       with:
         set-env: PROVIDER_VERSION
       env:
@@ -177,7 +177,7 @@ jobs:
         lfs: true    
     - id: esc-auth
       name: Authenticate with Pulumi Cloud
-      uses: pulumi/auth-actions@141415910c3beb54e03b48e9057c204c97b956f2
+      uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb
       with:
         export-environment-variables: "false"
         organization: pulumi
@@ -197,7 +197,7 @@ jobs:
         owner: ${{ github.repository_owner }}
     - id: version
       name: Set Provider Version
-      uses: pulumi/provider-version-action@c4f719182e607d0d8322f148f168d3372838e681 # v2.0.0
+      uses: pulumi/provider-version-action@5bc7d9ac0a3cb1c1459041f01e992984cd08399c # v2.1.0
       with:
         set-env: PROVIDER_VERSION
       env:
@@ -266,7 +266,7 @@ jobs:
         lfs: true    
     - id: esc-auth
       name: Authenticate with Pulumi Cloud
-      uses: pulumi/auth-actions@141415910c3beb54e03b48e9057c204c97b956f2
+      uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb
       with:
         export-environment-variables: "false"
         organization: pulumi
@@ -286,7 +286,7 @@ jobs:
         owner: ${{ github.repository_owner }}
     - id: version
       name: Set Provider Version
-      uses: pulumi/provider-version-action@c4f719182e607d0d8322f148f168d3372838e681 # v2.0.0
+      uses: pulumi/provider-version-action@5bc7d9ac0a3cb1c1459041f01e992984cd08399c # v2.1.0
       with:
         set-env: PROVIDER_VERSION
       env:
@@ -344,7 +344,7 @@ jobs:
         lfs: true    
     - id: esc-auth
       name: Authenticate with Pulumi Cloud
-      uses: pulumi/auth-actions@141415910c3beb54e03b48e9057c204c97b956f2
+      uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb
       with:
         export-environment-variables: "false"
         organization: pulumi
@@ -364,7 +364,7 @@ jobs:
         owner: ${{ github.repository_owner }}
     - id: version
       name: Set Provider Version
-      uses: pulumi/provider-version-action@c4f719182e607d0d8322f148f168d3372838e681 # v2.0.0
+      uses: pulumi/provider-version-action@5bc7d9ac0a3cb1c1459041f01e992984cd08399c # v2.1.0
       with:
         set-env: PROVIDER_VERSION
       env:
