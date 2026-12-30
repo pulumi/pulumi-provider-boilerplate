@@ -61,6 +61,12 @@ func (RandomState) ElementType() reflect.Type {
 	return reflect.TypeOf((*randomState)(nil)).Elem()
 }
 
+// RandomExists checks whether an existing Random resource with the given ID exists.
+func RandomExists(ctx *pulumi.Context,
+	id pulumi.StringInput, state *RandomState, opts ...pulumi.ResourceOption) pulumi.BoolOutput {
+	return ctx.ExistsResource("provider-boilerplate:index:Random", id, state, "", opts...)
+}
+
 type randomArgs struct {
 	Length int `pulumi:"length"`
 }
